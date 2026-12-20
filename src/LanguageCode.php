@@ -7,6 +7,9 @@
 
 namespace JDZ\Language;
 
+/**
+ * The supported languages; each has a resources/metadata-<code>.yml.
+ */
 enum LanguageCode: string
 {
   case FRENCH = 'fr';
@@ -14,10 +17,7 @@ enum LanguageCode: string
   case SPANISH = 'es';
 
   /**
-   * Check if a string value is a valid language code
-   * 
-   * @param string $value
-   * @return bool
+   * Whether a string is a supported language code (case-sensitive).
    */
   public static function isValid(string $value): bool
   {

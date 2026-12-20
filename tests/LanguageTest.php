@@ -86,6 +86,53 @@ class LanguageTest extends TestCase
         $this->assertNotContains('invalid', $language->languages);
     }
 
+    /** 2.1.0: an invalid default is replaced (it was kept, and load() of it failed) */
+    public function testAnInvalidDefaultLanguageFallsBackToAValidOne(): void
+    {
+        $this->assertSame('en', (new Language(['en', 'es'], 'de'))->defaultLang);
+        $this->assertSame('fr', (new Language(['xx'], 'de'))->defaultLang);
+    }
+
+    /** 2.1.0: the languages are a list, default first (the dropped codes left gaps in the keys) */
+    public function testTheLanguagesAreAList(): void
+    {
+        $this->assertSame(['fr', 'en'], (new Language(['fr', 'en']))->languages);
+        $this->assertSame(['en', 'es'], (new Language(['en', 'xx', 'es'], 'de'))->languages);
+    }
+
+    public static function beforeLoad(): iterable
+    {
+        yield 'get' => [static fn (Language $l) => $l->get('x')];
+        yield 'getIf' => [static fn (Language $l) => $l->getIf('x')];
+        yield 'has' => [static fn (Language $l) => $l->has('x')];
+        yield 'set' => [static fn (Language $l) => $l->set('x', 'y')];
+        yield 'loadArray' => [static fn (Language $l) => $l->loadArray(['x' => 'y'])];
+        yield 'loadYamlFile' => [static fn (Language $l) => $l->loadYamlFile('x.yml')];
+        yield 'plural' => [static fn (Language $l) => $l->plural('x', 2)];
+        yield 'pluralize' => [static fn (Language $l) => $l->pluralize('cat')];
+        yield 'singularize' => [static fn (Language $l) => $l->singularize('cats')];
+    }
+
+    /** 2.1.0: a LanguageException saying what to do (an Error on an uninitialised property) */
+    #[DataProvider('beforeLoad')]
+    public function testAMethodCalledBeforeLoadIsALanguageException(\Closure $call): void
+    {
+        $this->expectException(LanguageException::class);
+        $this->expectExceptionMessage('Call load() first');
+        $call(new Language());
+    }
+
+    /** 2.1.0: the rejected code is shown with only letters, digits, - and _ (it was printed as given) */
+    public function testARejectedCodeIsNotEchoedAsGiven(): void
+    {
+        try {
+            (new Language())->load('<b>x</b>');
+            $this->fail('no exception');
+        } catch (LanguageException $e) {
+            $this->assertStringStartsWith('Requested language ?b?x??b? is not available.', $e->getMessage());
+        }
+    }
+
     public function testLoadWithValidLanguage(): void
     {
         $language = new Language();
@@ -324,6 +371,27 @@ class LanguageTest extends TestCase
         $this->assertInstanceOf(DefaultInflector::class, $language->inflector);
         $this->assertSame('horse', $language->pluralize('horse'));
         $this->assertSame('horses', $language->singularize('horses'));
+    }
+
+    /** 2.1.0: a class named like an inflector but not one is not used (a TypeError) */
+    public function testAnInflectorClassThatIsNoInflectorFallsBackToTheDefaultOne(): void
+    {
+        if (!class_exists('JDZ\Language\Inflector\BogusInflector', false)) {
+            eval('namespace JDZ\Language\Inflector; class BogusInflector {}');
+        }
+
+        $language = new class extends Language {
+            protected function loadLangMetadata(string $lang): array|false
+            {
+                $metas = parent::loadLangMetadata($lang);
+                $metas['inflector'] = 'bogus';
+
+                return $metas;
+            }
+        };
+        $language->load('en');
+
+        $this->assertInstanceOf(DefaultInflector::class, $language->inflector);
     }
 
     public function testMissingMetadataIsALanguageException(): void

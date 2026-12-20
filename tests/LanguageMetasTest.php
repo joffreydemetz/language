@@ -41,6 +41,15 @@ class LanguageMetasTest extends TestCase
         $this->assertEquals(['en_GB.utf8', 'en_GB', 'en'], $metas->locale);
     }
 
+    /** 2.1.0: a value of the wrong type is a LanguageException (a TypeError) */
+    public function testAValueOfTheWrongTypeIsALanguageException(): void
+    {
+        $this->expectException(LanguageException::class);
+        $this->expectExceptionMessage('Invalid language metadata: iso');
+
+        (new LanguageMetas())->load(['iso' => ['en_GB'], 'tag' => 'en-GB', 'label' => 'English', 'code' => 'en', 'name' => 'English', 'locale' => ['en']]);
+    }
+
     public function testLoadWithEmptyDataThrowsException(): void
     {
         $this->expectException(LanguageException::class);

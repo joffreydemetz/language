@@ -7,6 +7,9 @@
 
 namespace JDZ\Language;
 
+/**
+ * An unsupported language, unreadable metadata, or a call made before load().
+ */
 class LanguageException extends \Exception
 {
 }

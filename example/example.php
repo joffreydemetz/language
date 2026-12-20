@@ -21,4 +21,3 @@ $language->loadYamlFile(__DIR__ . '/example.yml');
 echo $language->get('hi') . "\n";
 echo $language->get('test.key2') . "\n";
 echo $language->get('unknown', [], "Default value") . "\n";
-exit();

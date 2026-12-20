@@ -9,6 +9,9 @@ namespace JDZ\Language\Inflector;
 
 use Symfony\Component\String\Inflector\InflectorInterface;
 
+/**
+ * The inflector of a language with none: every word is its own singular and plural.
+ */
 class DefaultInflector implements InflectorInterface
 {
     public function singularize(string $plural): array
