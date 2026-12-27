@@ -12,15 +12,15 @@ namespace JDZ\Language;
  */
 enum LanguageCode: string
 {
-  case FRENCH = 'fr';
-  case ENGLISH = 'en';
-  case SPANISH = 'es';
+    case FRENCH = 'fr';
+    case ENGLISH = 'en';
+    case SPANISH = 'es';
 
-  /**
-   * Whether a string is a supported language code (case-sensitive).
-   */
-  public static function isValid(string $value): bool
-  {
-    return self::tryFrom($value) !== null;
-  }
+    /**
+     * Whether a string is a supported language code (case-sensitive).
+     */
+    public static function isValid(string $value): bool
+    {
+        return self::tryFrom($value) !== null;
+    }
 }

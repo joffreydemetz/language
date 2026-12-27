@@ -102,15 +102,15 @@ class LanguageTest extends TestCase
 
     public static function beforeLoad(): iterable
     {
-        yield 'get' => [static fn (Language $l) => $l->get('x')];
-        yield 'getIf' => [static fn (Language $l) => $l->getIf('x')];
-        yield 'has' => [static fn (Language $l) => $l->has('x')];
-        yield 'set' => [static fn (Language $l) => $l->set('x', 'y')];
-        yield 'loadArray' => [static fn (Language $l) => $l->loadArray(['x' => 'y'])];
-        yield 'loadYamlFile' => [static fn (Language $l) => $l->loadYamlFile('x.yml')];
-        yield 'plural' => [static fn (Language $l) => $l->plural('x', 2)];
-        yield 'pluralize' => [static fn (Language $l) => $l->pluralize('cat')];
-        yield 'singularize' => [static fn (Language $l) => $l->singularize('cats')];
+        yield 'get' => [static fn(Language $l) => $l->get('x')];
+        yield 'getIf' => [static fn(Language $l) => $l->getIf('x')];
+        yield 'has' => [static fn(Language $l) => $l->has('x')];
+        yield 'set' => [static fn(Language $l) => $l->set('x', 'y')];
+        yield 'loadArray' => [static fn(Language $l) => $l->loadArray(['x' => 'y'])];
+        yield 'loadYamlFile' => [static fn(Language $l) => $l->loadYamlFile('x.yml')];
+        yield 'plural' => [static fn(Language $l) => $l->plural('x', 2)];
+        yield 'pluralize' => [static fn(Language $l) => $l->pluralize('cat')];
+        yield 'singularize' => [static fn(Language $l) => $l->singularize('cats')];
     }
 
     /** 2.1.0: a LanguageException saying what to do (an Error on an uninitialised property) */
@@ -159,7 +159,7 @@ class LanguageTest extends TestCase
         $language->load('en');
         $language->loadArray([
             'test.key' => 'Test Value',
-            'another.key' => 'Another Value'
+            'another.key' => 'Another Value',
         ]);
 
         $this->assertEquals('Test Value', $language->get('test.key'));

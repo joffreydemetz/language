@@ -1,11 +1,12 @@
 <?php
+
 require_once realpath(__DIR__ . '/../vendor/autoload.php');
 
 use JDZ\Language\Language as jLanguage;
 
 $language = new jLanguage(
     ['fr', 'en'],
-    'fr'
+    'fr',
 );
 
 $language->load('fr');

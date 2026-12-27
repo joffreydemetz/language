@@ -25,7 +25,7 @@ class LanguageMetasTest extends TestCase
             'inflector' => 'english',
             'rtl' => false,
             'firstDay' => 1,
-            'locale' => ['en_GB.utf8', 'en_GB', 'en']
+            'locale' => ['en_GB.utf8', 'en_GB', 'en'],
         ];
 
         $metas->load($data);
@@ -105,7 +105,7 @@ class LanguageMetasTest extends TestCase
             'code' => 'en',
             'name' => 'English (en-GB)',
             'locale' => ['en_GB'],
-            'unknown_property' => 'should be ignored'
+            'unknown_property' => 'should be ignored',
         ];
 
         $metas->load($data);
