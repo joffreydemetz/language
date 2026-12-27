@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * @author    Joffrey Demetz <joffrey.demetz@gmail.com>
  * @license   MIT License; <https://opensource.org/licenses/MIT>
@@ -7,60 +9,57 @@
 
 namespace JDZ\Language;
 
-use JDZ\Language\LanguageException;
-
 /**
- * The metadata of a language, read from resources/metadata-<code>.yml.
+ * The metadata of a language, read from resources/metadata-<code>.yml. Only load() sets it.
  */
 class LanguageMetas
 {
     /** The language and region code, as the translator locale (fr_FR). */
-    public string $iso;
+    public protected(set) string $iso;
 
     /** The IETF tag (fr-FR). */
-    public string $tag;
+    public protected(set) string $tag;
 
     /** The name in the language itself (Français). */
-    public string $label;
+    public protected(set) string $label;
 
     /** The two-letter code (fr). */
-    public string $code;
+    public protected(set) string $code;
 
     /** The English name with the tag (French (fr-FR)). */
-    public string $name;
+    public protected(set) string $name;
 
     /** The inflector name (french, english, spanish); null for the default one. */
-    public ?string $inflector = null;
+    public protected(set) ?string $inflector = null;
 
     /** Whether the language is written right to left. */
-    public bool $rtl = false;
+    public protected(set) bool $rtl = false;
 
     /** The first day of the week, 0 = Sunday, 1 = Monday. */
-    public int $firstDay = 1;
+    public protected(set) int $firstDay = 1;
 
     /**
-     * The locales given to setlocale(), first match wins.
+     * The locales applyLocale() gives to setlocale(), first match wins.
      *
      * @var string[]
      */
-    public array $locale;
+    public protected(set) array $locale;
 
     /**
      * Set the properties from an array; unknown keys are ignored.
      *
      * @param array<mixed>  $data
-     * @return void
      *
      * @throws LanguageException  When $data is empty, a value has the wrong type or a required value is missing.
      */
-    public function load(array $data)
+    public function load(array $data): void
     {
         if (empty($data)) {
             throw new LanguageException('No metadata for the Metas object');
         }
 
         foreach ($data as $property => $value) {
-            if (!property_exists($this, $property)) {
+            if (!property_exists($this, (string) $property)) {
                 continue;
             }
 

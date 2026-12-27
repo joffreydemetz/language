@@ -1,8 +1,4 @@
-## Changelog
-
-See [CHANGELOG.md](CHANGELOG.md); [UPGRADE.md](UPGRADE.md) lists what 3.0.0 changes.
-
-# JDZ Language 
+# JDZ Language
 
 `Language` is a proxy to the `symfony/translation` component - a modular PHP package designed for managing and translating multilingual content in your web projects. This project simplifies the use of language files and provides a clear API for easily handling translations.
 
@@ -17,7 +13,7 @@ See [CHANGELOG.md](CHANGELOG.md); [UPGRADE.md](UPGRADE.md) lists what 3.0.0 chan
 - Support for YAML format language files.
 - Easy integration with other frameworks or custom solutions.
 - Optimized for fast performance and maximum extensibility.
-- Inflector support for French, English & Spanish (introduced in symfony/string 7.2, requires PHP >= 8.2).
+- Inflector support for French, English & Spanish.
 
 ## Installation
 
@@ -29,10 +25,8 @@ composer require jdz/language
 
 ## Requirements
 
-- PHP 8.2 or higher (tested on PHP 8.2 to 8.6)
-- symfony/translation ^7.4
-- symfony/string ^7.4
-- symfony/yaml ^7.4.23
+- PHP 8.5 or higher (tested on 8.5 and 8.6); on PHP 8.2 to 8.4, use the 2.1 line (`^2.1`)
+- symfony/translation, symfony/string and symfony/yaml 7.4 or 8 (`symfony/yaml` 7.4.23 or 8.1.11 at least: earlier releases have security advisories)
 
 ## Usage
 
@@ -56,7 +50,7 @@ Invalid codes are dropped, the default included: an invalid default is replaced 
 ### Load User Language
 
 The code must be one of the `LanguageCode` cases (`fr`, `en`, `es`); anything else throws a `LanguageException`.
-Loading reads the language metadata shipped in `resources/metadata-<code>.yml`, picks the matching inflector and sets the process locale (`setlocale(LC_ALL, …)`).
+Loading reads the language metadata shipped in `resources/metadata-<code>.yml`, and picks the matching inflector.
 
 ```php
 $language->load('fr');
@@ -64,7 +58,13 @@ $language->load('fr');
 
 Call `load()` before anything else: the loaders, `set()`, `get()`, `getIf()`, `has()`, `plural()`, `pluralize()` and `singularize()` throw a `LanguageException` until it has run.
 
-The locale is the whole process's: `LC_ALL` includes `LC_NUMERIC` and `LC_TIME`, so after `load('fr')` a float cast to a string by `sprintf('%f')` or `strftime()` follows French rules for every library in the process. 3.0.0 leaves the locale alone in `load()` and adds `applyLocale()` for an application that wants it (see [UPGRADE.md](UPGRADE.md)).
+`load()` leaves the locale of the PHP process alone. An application that wants it to follow the language calls `applyLocale()`:
+
+```php
+$language->applyLocale(); // setlocale(LC_ALL, …); false when the system has none of the locales
+```
+
+It is the locale of the whole process: after `load('fr')`, `sprintf('%f')` writes a decimal comma for every library.
 
 ### Load Translations from Array
 
@@ -166,14 +166,15 @@ The loaders and `set()` also accept an optional `?string $locale` (defaults to t
 | Method            | Description |
 |-------------------|-------------|
 | `__construct(array $languages = [], ?string $defaultLang = null)` | App languages and default language (`fr` when omitted). Invalid codes are dropped; an invalid default is replaced by the first valid code. |
-| `load(string $lang)` | Load a user language and set the process locale. Throws `LanguageException` if invalid. |
+| `load(string $lang)` | Load a user language. Throws `LanguageException` if invalid. |
+| `applyLocale(): bool` | Set the locale of the process to the loaded language. False when the system has none of its locales. |
 | `loadYamlFiles(array $resources)` | Load translations from an array of YAML files. |
-| `loadYamlFile(string $resource)` | Load translations from a single YAML file (`loadYmlFile()` is a deprecated alias). |
+| `loadYamlFile(string $resource)` | Load translations from a single YAML file. |
 | `loadArray(array $strings)` | Load translations from an array of key => value pairs. |
 | `set(string $key, mixed $value)` | Adds a translation. |
 | `get(string $key, array $parameters = [], ?string $default = null)` | The translation of a key; `$default` when missing, or the key when `$default` is null. |
 | `getIf(string $key, array $parameters = [], ?string $default = null)` | Same, but returns `$default` (or the key) when the translation is missing. |
-| `has(string $key, array $parameters = [], ?string $domain = null, ?string $locale = null)` | Whether the catalogue holds the key (fallback locales included). `$parameters` is not used. |
+| `has(string $key, ?string $domain = null, ?string $locale = null)` | Whether the catalogue holds the key (fallback locales included). |
 | `plural(string $key, int $count = 0, array $parameters = [], ?string $domain = null, ?string $locale = null)` | Load a plural translation with count parameter (`%count%`). |
 | `pluralize(string $string)` | Uses the symfony/string inflector to pluralize a word. |
 | `singularize(string $string)` | Uses the symfony/string inflector to singularize a word. |
@@ -184,7 +185,7 @@ After `load()`, the public properties `$metadata` (the loaded `LanguageMetas`), 
 
 | Class | Description |
 |-------|-------------|
-| `JDZ\Language\LanguageMetas` | Language metadata (`iso`, `tag`, `label`, `code`, `name`, `inflector`, `rtl`, `firstDay`, `locale`) loaded from `resources/metadata-<code>.yml`. A value of the wrong type throws a `LanguageException`. |
+| `JDZ\Language\LanguageMetas` | Language metadata (`iso`, `tag`, `label`, `code`, `name`, `inflector`, `rtl`, `firstDay`, `locale`) loaded from `resources/metadata-<code>.yml`, read only. A value of the wrong type throws a `LanguageException`. |
 | `JDZ\Language\Inflector\DefaultInflector` | No-op inflector (returns the word unchanged), used when no symfony/string inflector matches the language. |
 | `JDZ\Language\Contract\LanguageInterface` | `get()`, `getIf()`, `has()` — the contract `Language` implements. |
 
@@ -223,7 +224,7 @@ vendor/bin/phpunit --colors=always --testdox
 
 ## Changelog
 
-- **2.0.5** (2026-10-11) — `has()` asks the translator's catalogue (fallback locales included) instead of comparing the translation with the key: a translation equal to its key (`PDF: PDF`) is found, so `get()` returns it instead of the default and `getIf()` returns it instead of echoing the key.
+See [CHANGELOG.md](CHANGELOG.md); [UPGRADE.md](UPGRADE.md) shows how to move from 2.x to 3.0.0.
 
 ## License
 

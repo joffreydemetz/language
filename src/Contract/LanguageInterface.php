@@ -17,6 +17,5 @@ interface LanguageInterface
     /** @param array<string, mixed> $parameters */
     public function getIf(string $key, array $parameters = [], ?string $default = null): string;
 
-    /** @param array<string, mixed> $parameters Not used: dropped in 3.0.0. */
-    public function has(string $key, array $parameters = [], ?string $domain = null, ?string $locale = null): bool;
+    public function has(string $key, ?string $domain = null, ?string $locale = null): bool;
 }

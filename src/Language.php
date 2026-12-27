@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * @author    Joffrey Demetz <joffrey.demetz@gmail.com>
  * @license   MIT License; <https://opensource.org/licenses/MIT>
@@ -8,9 +10,6 @@
 namespace JDZ\Language;
 
 use JDZ\Language\Contract\LanguageInterface;
-use JDZ\Language\LanguageMetas;
-use JDZ\Language\LanguageCode;
-use JDZ\Language\LanguageException;
 use Symfony\Component\Translation\Translator;
 use Symfony\Component\Translation\Loader\ArrayLoader;
 use Symfony\Component\Translation\Loader\YamlFileLoader;
@@ -61,17 +60,13 @@ class Language implements LanguageInterface
     /**
      * Load a language: its metadata, a new translator and its inflector.
      *
-     * It also sets the process locale: setlocale(LC_ALL, ...) with the locales of the
-     * metadata, so LC_NUMERIC changes too and every later strftime(), sprintf('%f')
-     * or number formatting of the process follows the language. 3.0.0 moves this
-     * to applyLocale() (see UPGRADE.md).
+     * The locale of the process is left alone: see applyLocale().
      *
      * @param string  $lang  A two-letter code (fr, en, es).
-     * @return $this
      *
      * @throws LanguageException  When the code is not supported or its metadata cannot be read.
      */
-    public function load(string $lang)
+    public function load(string $lang): static
     {
         if (!LanguageCode::isValid($lang)) {
             throw new LanguageException('Requested language ' . $this->printableCode($lang) . ' is not available. '
@@ -86,9 +81,23 @@ class Language implements LanguageInterface
 
         $this->inflector = $this->determineInflector($this->metadata->inflector);
 
-        \setlocale(\LC_ALL, $this->metadata->locale);
-
         return $this;
+    }
+
+    /**
+     * Set the locale of the whole process to the loaded language: setlocale(LC_ALL, ...) with
+     * the locales of the metadata. LC_NUMERIC changes too, so sprintf('%f') then writes a
+     * decimal comma in French, for every library.
+     *
+     * @return bool  False when the system has none of these locales: nothing changed.
+     *
+     * @throws LanguageException  When load() has not run.
+     */
+    public function applyLocale(): bool
+    {
+        $this->requireLoaded();
+
+        return false !== \setlocale(\LC_ALL, $this->metadata->locale);
     }
 
     /**
@@ -124,12 +133,8 @@ class Language implements LanguageInterface
      */
     protected function determineMetadata(string $lang): LanguageMetas
     {
-        if (false === ($metas = $this->loadLangMetadata($lang))) {
-            throw new LanguageException('Unable to load language metas for ' . $this->printableCode($lang));
-        }
-
         $metadata = new LanguageMetas();
-        $metadata->load($metas);
+        $metadata->load($this->loadLangMetadata($lang));
 
         return $metadata;
     }
@@ -159,23 +164,28 @@ class Language implements LanguageInterface
     /**
      * The metadata of a language, from resources/metadata-<lang>.yml.
      *
-     * @return array<mixed>|false  False when the file is missing, empty or not valid YAML.
+     * @return array<mixed>
+     *
+     * @throws LanguageException  When the file is missing, empty or not valid YAML.
      */
-    protected function loadLangMetadata(string $lang): array|false
+    protected function loadLangMetadata(string $lang): array
     {
         $file = __DIR__ . '/../resources/metadata-' . $lang . '.yml';
 
+        $message = 'Unable to load language metas for ' . $this->printableCode($lang);
+
         if (!\is_file($file)) {
-            return false;
+            throw new LanguageException($message);
         }
 
         try {
             $data = Yaml::parseFile($file);
-            if (empty($data) || !\is_array($data)) {
-                return false;
-            }
         } catch (ParseException $e) {
-            return false;
+            throw new LanguageException($message, 0, $e);
+        }
+
+        if (empty($data) || !\is_array($data)) {
+            throw new LanguageException($message);
         }
 
         return $data;
@@ -186,9 +196,8 @@ class Language implements LanguageInterface
      *
      * @param string[]     $resources  The file paths.
      * @param string|null  $locale     The locale they belong to; the loaded language when null.
-     * @return $this
      */
-    public function loadYamlFiles(array $resources, ?string $locale = null, string $domain = 'messages')
+    public function loadYamlFiles(array $resources, ?string $locale = null, string $domain = 'messages'): static
     {
         foreach ($resources as $resource) {
             $this->loadYamlFile($resource, $locale, $domain);
@@ -202,9 +211,8 @@ class Language implements LanguageInterface
      *
      * @param string       $resource  The file path.
      * @param string|null  $locale    The locale it belongs to; the loaded language when null.
-     * @return $this
      */
-    public function loadYamlFile(string $resource, ?string $locale = null, string $domain = 'messages')
+    public function loadYamlFile(string $resource, ?string $locale = null, string $domain = 'messages'): static
     {
         $this->requireLoaded();
 
@@ -218,23 +226,13 @@ class Language implements LanguageInterface
     }
 
     /**
-     * @deprecated since 2.0.0, removed in 3.0.0: use loadYamlFile()
-     * @return $this
-     */
-    public function loadYmlFile(string $resource, ?string $locale = null, string $domain = 'messages')
-    {
-        return $this->loadYamlFile($resource, $locale, $domain);
-    }
-
-    /**
      * Add strings from an array (key => value pairs); a nested array gives dotted
      * keys (['a' => ['b' => 'x']] is a.b).
      *
      * @param array<string, mixed>  $strings
      * @param string|null           $locale   The locale they belong to; the loaded language when null.
-     * @return $this
      */
-    public function loadArray(array $strings, ?string $locale = null, string $domain = 'messages')
+    public function loadArray(array $strings, ?string $locale = null, string $domain = 'messages'): static
     {
         $this->requireLoaded();
 
@@ -251,9 +249,8 @@ class Language implements LanguageInterface
      * Add one string.
      *
      * @param string|null  $locale  The locale it belongs to; the loaded language when null.
-     * @return $this
      */
-    public function set(string $key, mixed $value, ?string $locale = null, string $domain = 'messages')
+    public function set(string $key, mixed $value, ?string $locale = null, string $domain = 'messages'): static
     {
         $this->loadArray([$key => $value], $locale, $domain);
         return $this;
@@ -294,14 +291,12 @@ class Language implements LanguageInterface
     }
 
     /**
-     * Whether the catalogue holds the key (fallback locales included). It used to
-     * compare the translation with the key: a translation equal to its key read as missing.
+     * Whether the catalogue holds the key (fallback locales included).
      *
-     * @param array<string, mixed>  $parameters  Not used: kept for the interface, dropped in 3.0.0.
-     * @param string|null           $domain      messages when null.
-     * @param string|null           $locale      The translator locale when null.
+     * @param string|null  $domain  messages when null.
+     * @param string|null  $locale  The translator locale when null.
      */
-    public function has(string $key, array $parameters = [], ?string $domain = null, ?string $locale = null): bool
+    public function has(string $key, ?string $domain = null, ?string $locale = null): bool
     {
         $this->requireLoaded();
 

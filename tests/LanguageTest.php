@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * @author    Joffrey Demetz <joffrey.demetz@gmail.com>
  * @license   MIT License; <https://opensource.org/licenses/MIT>
@@ -23,8 +25,8 @@ class LanguageTest extends TestCase
 
     protected function setUp(): void
     {
-        // load() calls setlocale(LC_ALL, …) for the whole process
-        $this->locale = setlocale(LC_ALL, 0);
+        // applyLocale() calls setlocale(LC_ALL, …) for the whole process
+        $this->locale = setlocale(LC_ALL, '0');
     }
 
     protected function tearDown(): void
@@ -110,6 +112,7 @@ class LanguageTest extends TestCase
         yield 'loadYamlFile' => [static fn(Language $l) => $l->loadYamlFile('x.yml')];
         yield 'plural' => [static fn(Language $l) => $l->plural('x', 2)];
         yield 'pluralize' => [static fn(Language $l) => $l->pluralize('cat')];
+        yield 'applyLocale' => [static fn(Language $l) => $l->applyLocale()];
         yield 'singularize' => [static fn(Language $l) => $l->singularize('cats')];
     }
 
@@ -290,16 +293,16 @@ class LanguageTest extends TestCase
 
         $this->assertSame($language, $result);
         $this->assertFalse($language->has('a'));
-        $this->assertTrue($language->has('a', [], 'admin', 'fr'));
-        $this->assertTrue($language->has('b', [], 'admin', 'fr'));
+        $this->assertTrue($language->has('a', 'admin', 'fr'));
+        $this->assertTrue($language->has('b', 'admin', 'fr'));
     }
 
-    public function testLoadYmlFileChaining(): void
+    public function testLoadYamlFileChaining(): void
     {
         $language = new Language();
         $language->load('en');
 
-        $result = $language->loadYmlFile($this->yamlFile("test_key: Test Value\n"));
+        $result = $language->loadYamlFile($this->yamlFile("test_key: Test Value\n"));
 
         $this->assertSame($language, $result);
         $this->assertEquals('Test Value', $language->get('test_key'));
@@ -316,7 +319,6 @@ class LanguageTest extends TestCase
         $this->assertStringContainsString("\n", $result);
         $this->assertStringContainsString("\t", $result);
     }
-
 
     public static function languageCodes(): array
     {
@@ -342,7 +344,7 @@ class LanguageTest extends TestCase
     public function testMetadataWithoutAnInflectorUsesTheDefaultOne(): void
     {
         $language = new class extends Language {
-            protected function loadLangMetadata(string $lang): array|false
+            protected function loadLangMetadata(string $lang): array
             {
                 $metas = parent::loadLangMetadata($lang);
                 unset($metas['inflector']);
@@ -358,7 +360,7 @@ class LanguageTest extends TestCase
     public function testAnUnknownInflectorFallsBackToTheDefaultOne(): void
     {
         $language = new class extends Language {
-            protected function loadLangMetadata(string $lang): array|false
+            protected function loadLangMetadata(string $lang): array
             {
                 $metas = parent::loadLangMetadata($lang);
                 $metas['inflector'] = 'klingon';
@@ -381,7 +383,7 @@ class LanguageTest extends TestCase
         }
 
         $language = new class extends Language {
-            protected function loadLangMetadata(string $lang): array|false
+            protected function loadLangMetadata(string $lang): array
             {
                 $metas = parent::loadLangMetadata($lang);
                 $metas['inflector'] = 'bogus';
@@ -397,15 +399,34 @@ class LanguageTest extends TestCase
     public function testMissingMetadataIsALanguageException(): void
     {
         $language = new class extends Language {
-            protected function loadLangMetadata(string $lang): array|false
+            public function metadataOf(string $lang): array
             {
-                return false;
+                return $this->loadLangMetadata($lang);
             }
         };
 
+        $this->assertSame('fr_FR', $language->metadataOf('fr')['iso']);
+
         $this->expectException(LanguageException::class);
-        $this->expectExceptionMessage('Unable to load language metas for en');
-        $language->load('en');
+        $this->expectExceptionMessage('Unable to load language metas for de');
+        $language->metadataOf('de');
+    }
+
+    /** 3.0.0: load() leaves the locale of the process alone (it changed every sprintf('%f')) */
+    public function testLoadLeavesTheLocaleOfTheProcess(): void
+    {
+        $before = setlocale(LC_ALL, '0');
+
+        $language = (new Language())->load('fr');
+
+        $this->assertSame($before, setlocale(LC_ALL, '0'));
+
+        // applyLocale() sets it, when the system has one of the locales
+        $applied = $language->applyLocale();
+        $this->assertSame($applied, setlocale(LC_ALL, '0') !== $before);
+        if ($applied) {
+            $this->assertSame('1,50', sprintf('%.2f', 1.5));
+        }
     }
 
     private static function placeholders(): Language
@@ -457,8 +478,8 @@ class LanguageTest extends TestCase
         $language->set('k', 'v', 'fr', 'admin');
 
         $this->assertFalse($language->has('k'));
-        $this->assertFalse($language->has('k', [], 'admin'));
-        $this->assertFalse($language->has('k', [], null, 'fr'));
-        $this->assertTrue($language->has('k', [], 'admin', 'fr'));
+        $this->assertFalse($language->has('k', 'admin'));
+        $this->assertFalse($language->has('k', null, 'fr'));
+        $this->assertTrue($language->has('k', 'admin', 'fr'));
     }
 }

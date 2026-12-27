@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * @author    Joffrey Demetz <joffrey.demetz@gmail.com>
  * @license   MIT License; <https://opensource.org/licenses/MIT>
@@ -75,24 +77,29 @@ class LanguageMetasTest extends TestCase
     public function testIsValidReturnsTrueWithCompleteData(): void
     {
         $metas = new LanguageMetas();
-        $metas->iso = 'en_GB';
-        $metas->tag = 'en-GB';
-        $metas->label = 'English';
-        $metas->code = 'en';
-        $metas->name = 'English (en-GB)';
-        $metas->locale = ['en_GB'];
+        $metas->load(['iso' => 'en_GB', 'tag' => 'en-GB', 'label' => 'English', 'code' => 'en', 'name' => 'English (en-GB)', 'locale' => ['en_GB']]);
 
         $this->assertTrue($metas->isValid());
     }
 
     public function testIsValidReturnsFalseWithIncompleteData(): void
     {
-        $metas = new LanguageMetas();
-        $metas->iso = 'en_GB';
-        $metas->tag = 'en-GB';
-        // Missing other required fields
+        $this->assertFalse((new LanguageMetas())->isValid());
+    }
 
-        $this->assertFalse($metas->isValid());
+    /** 3.0.0: only load() sets the metadata, and nothing is converted */
+    public function testTheMetadataIsReadOnlyAndStrict(): void
+    {
+        try {
+            (new LanguageMetas())->load(['iso' => 'en_GB', 'tag' => 'en-GB', 'label' => 'English', 'code' => 'en', 'name' => 'English', 'locale' => ['en'], 'firstDay' => '1']);
+            $this->fail('no exception');
+        } catch (LanguageException $e) {
+            $this->assertSame('Invalid language metadata: firstDay', $e->getMessage());
+        }
+
+        $this->expectException(\Error::class);
+        $metas = new LanguageMetas();
+        $metas->rtl = true;
     }
 
     public function testLoadIgnoresUnknownProperties(): void

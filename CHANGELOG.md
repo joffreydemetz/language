@@ -1,5 +1,30 @@
 # Changelog
 
+## 3.0.0 — 2026-12-27
+
+PHP >= 8.5, tested on 8.5 and 8.6, with Symfony 7.4 and 8. The strings come out the same. The 2.1 line stays
+open for fixes on PHP 8.2 to 8.4. How to move: [UPGRADE.md](UPGRADE.md).
+
+### Changed
+
+- `load()` leaves the locale of the process alone. It set `LC_ALL`, so `sprintf('%f')` wrote a decimal comma
+  in every library after `load('fr')`. `applyLocale()` does it for an application that wants it.
+- The properties of `LanguageMetas` are set by `load()` only. A value of the wrong type is refused, not
+  converted.
+- `loadLangMetadata()` throws a `LanguageException`; it returned `false`.
+- The fluent methods declare `: static`, `LanguageMetas::load()` `: void`.
+- Symfony 8 is accepted.
+- `declare(strict_types=1)` in every file.
+
+### Removed
+
+- `loadYmlFile()`: use `loadYamlFile()`.
+- The `$parameters` argument of `has()`, which was never used.
+
+### Tests
+
+- PHPUnit 13.
+
 ## 2.1.0 — 2026-12-20
 
 PHP 8.2 to 8.6 compatibility; still `php >=8.2`. Read [UPGRADE.md](UPGRADE.md) for what 3.0.0 changes.
